@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Tyranid Purge</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0716">
+<meta name="claude:search" content="A home-made side-scrolling shooter played in landscape on a phone. The player runs, double jumps and shoots through four levels of alien creatures, levels up twice, and fights a mini-boss and a giant boss. Pixel art, touch buttons, marching music and a picture gallery of the artwork.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0d0716;color:#fff;font-family:Impact,"Arial Narrow",system-ui,sans-serif;letter-spacing:.04em;touch-action:none}
+canvas{position:fixed;left:0;top:0;display:block}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,3,14,.78);text-align:center;padding:12px;z-index:5}
+.screen.on{display:flex}
+button{font:inherit;color:#fff;cursor:pointer;touch-action:none}
+.big{font-size:22px;padding:11px 30px;background:linear-gradient(#c8281e,#7a120d);border:3px solid #f2c14e;border-radius:8px;box-shadow:0 4px 0 #3a0805,0 0 18px rgba(0,0,0,.7)}
+.big:disabled{opacity:.7}
+h2{font-size:34px;color:#f2c14e;text-shadow:0 3px 0 #000}
+#home{background:#0d0716;justify-content:flex-end;padding-bottom:4vh}
+#home .back{position:absolute;inset:-20px;background:url(img/title.webp) center/cover;filter:blur(14px) brightness(.45)}
+#home .art{position:absolute;inset:0;background:url(img/title.webp) center/contain no-repeat}
+#home button{position:relative}
+#btns{position:relative;display:flex;gap:16px;align-items:center}
+#mstart{background:linear-gradient(#2a6a2a,#123a14)}
+#scroll{position:absolute!important;padding:0;border:0;background:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.8))}
+#scroll img{display:block;width:100%;pointer-events:none}
+#scroll:active{transform:scale(.96)}
+#gallery{background:radial-gradient(circle at 50% 40%,#3b2352,#0d0716 75%);justify-content:space-between;gap:6px;padding:8px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+#gallery h2{font-size:22px}
+#gimg{flex:1;min-height:0;width:100%;object-fit:contain}
+.nav{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.nav .big{font-size:18px;padding:8px 20px}
+#gcount{min-width:64px;font-size:16px;opacity:.8}
+#pad{position:fixed;inset:0;pointer-events:none;display:none;z-index:3}
+#pad.on{display:block}
+.ctl{position:absolute;pointer-events:auto;bottom:calc(6px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid rgba(242,193,78,.85);background:rgba(15,8,25,.5);font-size:26px}
+.ctl.down{background:rgba(242,193,78,.55)}
+#bl{left:calc(14px + env(safe-area-inset-left))}
+#br{left:calc(90px + env(safe-area-inset-left))}
+#bf{right:calc(14px + env(safe-area-inset-right));width:80px;height:80px;font-size:19px;background:rgba(150,25,18,.6)}
+#bf.down{background:rgba(255,100,60,.75)}
+#bk{display:none;right:calc(180px + env(safe-area-inset-right));font-size:14px;background:rgba(160,80,10,.6)}
+#pad.mis #bk{display:block}
+#bj{right:calc(104px + env(safe-area-inset-right));font-size:17px}
+#bp{position:absolute;pointer-events:auto;top:8px;right:calc(10px + env(safe-area-inset-right));width:40px;height:34px;border-radius:6px;border:2px solid #f2c14e;background:rgba(15,8,25,.6);font-size:14px}
+#bs{position:absolute;pointer-events:auto;top:8px;right:calc(58px + env(safe-area-inset-right));height:34px;padding:0 9px;border-radius:6px;border:2px solid #f2c14e;background:rgba(15,8,25,.6);font-size:12px}
+#creditBox{position:relative;width:min(600px,92vw);height:92vh;border:3px solid #f2c14e;border-radius:12px;background:rgba(10,4,18,.93);overflow:hidden;opacity:0;transition:opacity 2s}
+#creditBox.show{opacity:1}
+#roll{position:absolute;left:0;right:0;top:0;padding:0 26px;font-family:Georgia,serif;letter-spacing:0;font-size:19px;line-height:1.55;will-change:transform}
+#roll h2{font-family:Impact,sans-serif;letter-spacing:.04em;margin-bottom:22px}
+#roll p{margin-bottom:22px}
+#roll .love{color:#ffd9e0;font-size:21px}
+#roll small{display:block;opacity:.6;font-size:13px}
+#again{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;white-space:nowrap;z-index:2}
+#rotate{display:none;z-index:9;background:#0d0716;font-size:26px}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="pad">
+  <button class="ctl" id="bl" aria-label="Move left">&#9664;&#xFE0E;</button>
+  <button class="ctl" id="br" aria-label="Move right">&#9654;&#xFE0E;</button>
+  <button class="ctl" id="bj">JUMP</button>
+  <button class="ctl" id="bk">ROCKET</button>
+  <button class="ctl" id="bf">FIRE</button>
+  <button id="bp" aria-label="Pause">II</button>
+  <button id="bs">MUSIC ON</button>
+</div>
+
+<div class="screen on" id="home">
+  <div class="back"></div><div class="art"></div>
+  <div id="btns"><button class="big" id="start" disabled>Loading&hellip;</button><button class="big" id="mstart" disabled>SIDE MISSION</button></div>
+  <button id="scroll" aria-label="A message for William"><img src="gal/scroll.webp" alt="To William, enjoy our game, love Dad"></button>
+</div>
+
+<div class="screen" id="gallery">
+  <h2 id="gname"></h2>
+  <img id="gimg" alt="">
+  <div class="nav">
+    <button class="big" id="gback">&#9664;&#xFE0E; Back</button>
+    <span id="gcount"></span>
+    <button class="big" id="gnext">Next &#9654;&#xFE0E;</button>
+    <button class="big" id="ghome">Back to title</button>
+  </div>
+</div>
+
+<div class="screen" id="paused">
+  <h2>PAUSED</h2>
+  <button class="big" id="resume">Carry on</button>
+  <button class="big" id="quit">Home screen</button>
+</div>
+
+<div class="screen" id="over">
+  <h2>YOU HAVE FALLEN</h2>
+  <button class="big" id="retry">Try this level again</button>
+  <button class="big" id="restart">Restart the game</button>
+</div>
+
+<div class="screen" id="mover">
+  <h2>THE DREADNOUGHT HAS FALLEN</h2>
+  <button class="big" id="mretry">Fight again</button>
+  <button class="big" id="mquit">Home screen</button>
+</div>
+
+<div class="screen" id="mwin">
+  <h2>THE HIVE PALACE IS DESTROYED!</h2>
+  <p id="mstats" style="font-size:22px;line-height:1.6"></p>
+  <button class="big" id="mretry2">Purge again</button>
+  <button class="big" id="mquit2">Home screen</button>
+</div>
+
+<div class="screen" id="credits">
+  <div id="creditBox">
+    <div id="roll">
+      <h2>CONGRATULATIONS,<br>WILLIAM!</h2>
+      <p>You have completed the Tyranid Purge.</p>
+      <p>Through the forest, the wreckage, the battlefield and deep into the hive itself, you stood your ground. The Lictors fell. The great Hive Kings fell. The Imperium is safe thanks to you.</p>
+      <p>But beware, brave warrior&hellip; the Tyranid threat is never truly extinguished. Somewhere out in the dark, the swarm is gathering again.</p>
+      <p>We hope you come back to play again soon.</p>
+      <p>&#10022; &#10022; &#10022;</p>
+      <p class="love">William,<br>I love you so very much.<br>I am so proud of you, not just for winning this battle, but for being you.<br>You will always be my hero.</p>
+      <p class="love">Love, Daddy</p>
+      <small>An unofficial home-made fan game</small>
+    </div>
+    <button class="big" id="again">Play again</button>
+  </div>
+</div>
+
+<div class="screen" id="rotate">Turn your phone sideways to play &#8635;</div>
+
+<script src="music.js"></script>
+<script src="game.js"></script>
+<script src="mission.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>
